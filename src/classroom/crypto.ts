@@ -1,6 +1,6 @@
-// Course pack encryption. The course settings are encrypted with AES-GCM-256 under a key derived from
-// the course code (PBKDF2-SHA256); each video is encrypted under its own random key, kept inside the
-// encrypted settings. Without the code nothing course-specific can be read.
+// Class pack encryption. The classroom content (weeks, activities, answer keys, practice questions) is
+// encrypted with AES-GCM-256 under a key derived from the class code (PBKDF2-SHA256). Without the code
+// nothing course-specific can be read from the site.
 //
 // This file has no imports so that the Node pack script can load it directly.
 // Limits: the code is shared by a whole class, so anyone who has it can open the pack. A short code can
@@ -65,17 +65,4 @@ export async function openPack<T>(env: PackEnvelope, code: string): Promise<T> {
     throw new WrongCodeError();
   }
   return JSON.parse(dec.decode(plain)) as T;
-}
-
-/** Encrypts a file under a new random key. Returns the ciphertext and the key and nonce to store. */
-export async function sealFile(bytes: Uint8Array<ArrayBuffer>): Promise<{ data: Uint8Array<ArrayBuffer>; key: string; iv: string }> {
-  const raw = randomBytes(32), iv = randomBytes(12);
-  const key = await subtle().importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
-  const data = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, bytes));
-  return { data, key: toB64(raw), iv: toB64(iv) };
-}
-
-export async function openFile(data: ArrayBuffer | Uint8Array<ArrayBuffer>, keyB64: string, ivB64: string): Promise<ArrayBuffer> {
-  const key = await subtle().importKey('raw', fromB64(keyB64), 'AES-GCM', false, ['decrypt']);
-  return subtle().decrypt({ name: 'AES-GCM', iv: fromB64(ivB64) }, key, data);
 }
