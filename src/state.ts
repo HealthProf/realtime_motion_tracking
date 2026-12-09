@@ -6,14 +6,11 @@ import type { PointId } from './pose/landmarks';
 import type { SideMode } from './presets/presets';
 import type { Layers } from './render/overlay';
 import type { ModelTier } from './types';
+import { isMobile } from './ui/dom';
 
-export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element #${id}`);
-  return el as T;
-};
+import { $ } from './ui/dom';
 
-export const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+export { $, esc, isMobile } from './ui/dom';
 
 export const settings = {
   tier: (isMobile ? 'lite' : 'full') as ModelTier,
@@ -66,5 +63,4 @@ export function say(message: string): void {
   $('status-msg').textContent = message;
 }
 
-export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export const f = (v: number, digits = 1) => (Number.isFinite(v) ? v.toFixed(digits) : '–');

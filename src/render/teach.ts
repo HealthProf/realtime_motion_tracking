@@ -70,7 +70,13 @@ export class LabelPlacer {
 export interface PlaneOptions {
   planes: Record<PlaneId, boolean>;
   axes: Record<PlaneId, boolean>;
+  /** Optional colour per plane (the lab uses PLANES[id].color). */
+  colors?: Partial<Record<PlaneId, string>>;
+  /** Optional outline dash per plane, so a plane is not identified by colour alone. */
+  dash?: Partial<Record<PlaneId, number[]>>;
 }
+
+const planeColor = (o: PlaneOptions, id: PlaneId) => o.colors?.[id] ?? PLANES[id].color;
 
 /** Half-extents (metres) of each plane sheet along its two spanning vectors, for a whole body. */
 const EXTENT: Record<PlaneId, [number, number]> = { sagittal: [0.5, 0.98], frontal: [0.5, 0.98], transverse: [0.5, 0.5] };
@@ -90,7 +96,7 @@ export function drawPlanes(ctx: Ctx, f: BodyFrame, c: P, pxPerM: number, size: n
   const order = PLANE_IDS.filter((p) => o.planes[p]).sort((p, q) => Math.abs(planeBasis(f, q).normal.z) - Math.abs(planeBasis(f, p).normal.z));
   for (const id of order) {
     // A sheet at a single joint is a small square; a whole-body sheet has the proportions of the body.
-    const { u, v, normal } = planeBasis(f, id), [eu, ev] = size < 0.45 ? [0.6 * size, 0.6 * size] : EXTENT[id].map((e) => e * size), col = PLANES[id].color;
+    const { u, v, normal } = planeBasis(f, id), [eu, ev] = size < 0.45 ? [0.6 * size, 0.6 * size] : EXTENT[id].map((e) => e * size), col = planeColor(o, id);
     // Upright planes of a whole body run from the feet to the top of the head rather than being centred.
     const lo = span && id !== 'transverse' ? -span.below : -ev, hi = span && id !== 'transverse' ? span.above : ev;
     const q = [at(u, -eu, v, lo), at(u, eu, v, lo), at(u, eu, v, hi), at(u, -eu, v, hi)];
@@ -109,7 +115,9 @@ export function drawPlanes(ctx: Ctx, f: BodyFrame, c: P, pxPerM: number, size: n
     }
     ctx.globalAlpha = 0.95;
     ctx.lineWidth = (Math.abs(normal.z) < 0.25 ? 3.5 : 2) * k;
+    ctx.setLineDash((o.dash?.[id] ?? []).map((d) => d * k));
     path(); ctx.stroke();
+    ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     if (labels) {
       // Face-on sheets are labelled inside their top-left corner; edge-on ones at the end of their line.
@@ -122,7 +130,7 @@ export function drawPlanes(ctx: Ctx, f: BodyFrame, c: P, pxPerM: number, size: n
   }
   for (const id of PLANE_IDS) {
     if (!o.axes[id]) continue;
-    const { normal, u, v } = planeBasis(f, id), col = PLANES[id].color, half = 0.62 * size;
+    const { normal, u, v } = planeBasis(f, id), col = planeColor(o, id), half = 0.62 * size;
     const a = pr(normal, -half), b = pr(normal, half), seen = Math.hypot(b.x - a.x, b.y - a.y);
     ctx.lineCap = 'round';
     if (seen < 26 * k) {
@@ -202,7 +210,7 @@ export function drawPlaneInset(ctx: Ctx, w: number, h: number, k: number, f: Bod
     return corners.map(([a, b, c]) => P3([C[0] + a, C[1] + b, C[2] + c]));
   };
   const drawPlane = (id: PlaneId) => {
-    const q = quad(id), col = PLANES[id].color;
+    const q = quad(id), col = planeColor(o, id);
     ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath();
     ctx.fillStyle = col;
     ctx.globalAlpha = o.planes[id] ? 0.38 : 0.07;
@@ -229,7 +237,7 @@ export function drawPlaneInset(ctx: Ctx, w: number, h: number, k: number, f: Bod
     if (!o.axes[id]) continue;
     const d = AX[id], len = id === 'transverse' ? 1.05 : 0.75;
     const a = P3([C[0] - d[0] * len, C[1] - d[1] * len, C[2] - d[2] * len]), b = P3([C[0] + d[0] * len, C[1] + d[1] * len, C[2] + d[2] * len]);
-    ctx.strokeStyle = PLANES[id].color;
+    ctx.strokeStyle = planeColor(o, id);
     ctx.lineWidth = 2.5 * k;
     ctx.setLineDash([7 * k, 3 * k, 2 * k, 3 * k]);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -248,7 +256,7 @@ export function drawPlaneInset(ctx: Ctx, w: number, h: number, k: number, f: Bod
   const fs = Math.max(9, size * 0.058);
   let ly = y0 + fs * 1.1;
   for (const id of PLANE_IDS) {
-    label(ctx, `${PLANES[id].label.replace(/ \(.*\)/, '').replace(' plane', '')}${facing?.plane === id ? ' (camera view)' : ''}`, x0 + 7 * k, ly, fs, PLANES[id].color);
+    label(ctx, `${PLANES[id].label.replace(/ \(.*\)/, '').replace(' plane', '')}${facing?.plane === id ? ' (camera view)' : ''}`, x0 + 7 * k, ly, fs, planeColor(o, id));
     ly += fs * 1.25;
   }
   if (f) label(ctx, 'camera', x0 + size - 7 * k, y0 + size - fs, fs, '#fde047', 'right');
