@@ -68,7 +68,7 @@ const mod: ActivityModule = {
       el.addEventListener('input', () => { set(Number(el.value)); out.textContent = `${el.value}${unit}`; update(); });
       return h('div', { class: 'field' }, h('label', { for: id }, label, ': ', out), el);
     };
-    const q = radios('com-q', 'Predict: with a 30 kg bar held straight out in front (arms at 90°), standing straight, where does the line of gravity fall? (A dummy can hold this; a person could not for long.)', ['Still over the feet', 'In front of the toes', 'Behind the heels']);
+    const q = radios('com-q', 'Where does the line of gravity fall?', ['Still over the feet', 'In front of the toes', 'Behind the heels']);
     const fb = h('div', {});
     let predicted = false;
     ctx.root.append(h('div', { class: 'two-col' }, dv.el,
@@ -77,8 +77,11 @@ const mod: ActivityModule = {
         slider('com-kg', 'Bar mass', 0, 60, 30, (v) => { s.barKg = v; }, ' kg'),
         slider('com-lean', 'Lean back from the ankles', 0, 15, 0, (v) => { s.lean = v; }, '°'),
         readout,
-        h('div', { class: 'card' }, q.el,
-          button('Check my prediction', () => {
+        h('div', { class: 'card' },
+          h('h3', {}, 'Predict'),
+          h('p', {}, 'The dummy holds a 30 kg bar straight out in front (arms at 90°) and stands straight. (A dummy can hold this; a person could not for long.)'),
+          q.el,
+          h('div', { class: 'row' }, button('Check my prediction', () => {
             if (q.value() < 0) return say(fb, 'info', 'Choose an answer.');
             const n = comNumbers(posePoints(comPose({ ...s, arm: 90, barKg: 30, lean: 0 })), { ...s, arm: 90, barKg: 30, lean: 0 });
             const truth = n.inside ? 0 : n.comAp > n.front ? 1 : 2;
@@ -92,7 +95,7 @@ const mod: ActivityModule = {
               say(fb, 'pass', `Balanced with the bar out front: leaning back ${s.lean}° moves the body's mass behind the feet to offset the bar. This is why lifters shift their hips or lean when a load moves away from the body.`);
               ctx.complete('auto', `balanced ${s.barKg} kg at ${s.arm}° by leaning ${s.lean}°`);
             } else say(fb, 'fail', 'Set the bar to at least 80° and 30 kg, then lean until the COM is at least 4 cm inside the base of support.');
-          }), fb))));
+          })), fb))));
     update();
   },
 };
