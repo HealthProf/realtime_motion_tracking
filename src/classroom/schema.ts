@@ -102,7 +102,21 @@ export interface LeverWorksheetParams { exercises: WorksheetExercise[] }
 export interface ForceSortParams { items: { label: string; kind: 'internal' | 'external'; why?: string }[] }
 
 export interface ChainCheckParams {
-  pairs: { title: string; a: { name: string; kind: 'open' | 'closed'; why: string }; b: { name: string; kind: 'open' | 'closed'; why: string } }[];
+  pairs: {
+    title: string;
+    a: ChainItem;
+    b: ChainItem;
+    /** Which limb the camera should watch to test the pair live (optional). */
+    limb?: 'arm' | 'leg';
+  }[];
+}
+
+export interface ChainItem {
+  name: string;
+  kind: 'open' | 'closed';
+  why: string;
+  /** How to do it in front of the camera (only used when the pair has a limb). */
+  howTo?: string;
 }
 
 export interface CheckpointParams {
@@ -231,6 +245,7 @@ function checkParams(kind: ActivityKind, params: unknown): string[] {
       if (list(p.pairs, 'pairs')) p.pairs.forEach((x, i) => {
         const ok = (y: unknown) => isObj(y) && isStr(y.name) && (y.kind === 'open' || y.kind === 'closed') && isStr(y.why);
         if (!isObj(x) || !isStr(x.title) || !ok(x.a) || !ok(x.b)) e.push(`pairs[${i}] needs a title and two { name, kind, why }.`);
+        else if (x.limb !== undefined && x.limb !== 'arm' && x.limb !== 'leg') e.push(`pairs[${i}]: "limb" must be arm or leg.`);
       });
       break;
     case 'checkpointMatch':
