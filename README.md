@@ -45,6 +45,40 @@ real lifts measured with a position transducer or force plate.
 The short version: this is a teaching tool, planar angles are only valid when the movement is perpendicular
 to the camera, and acceleration is the least reliable output.
 
+## Classroom
+
+`classroom.html` (linked from the start page) holds weekly in-class activities for a course, opened with a
+class code. Students work solo, with a partner or in a group; a partner is never required, and a laptop
+camera filming yourself always works. Each week lists its sessions and activities, a beyond-class photo
+challenge, an optional practice test (private to the student), and a PDF certificate that records each
+step and how it was completed (auto-checked, self-confirmed, alternative, or demo). Students upload the
+certificate to the learning management system. It is an honor system: everything stays on the device.
+
+Camera checks are used only where one camera can judge the movement reliably; otherwise the student marks
+the step done. The thresholds and their limits are in `public/methods.html#classroom`.
+
+### Making the classroom pack
+
+The course content (activities, answer keys, questions) is kept in `classroom-src/classroom.json`, which is
+git-ignored, and published only as the encrypted `public/classroom/pack.json` (PBKDF2-SHA256 with 600,000
+iterations, then AES-GCM). This repository is public, so never commit the plaintext. The format is
+described in `src/classroom/schema.ts`; `classroom-src.example/` has a small example.
+
+```bash
+npm run pack -- --code "four random words here"
+```
+
+```bash
+npm run unpack -- --code "four random words here"
+```
+
+`pack` validates the content and needs a code of at least 12 characters. `unpack` turns the published pack
+back into `classroom-src/classroom.json`, so the committed pack is also the backup. Changing the code means
+repacking and telling the class the new one. Capitals and extra spaces in a code do not matter.
+
+Append `?sim=1` to the classroom URL to run camera activities on a built-in demo body instead of a camera
+(recorded as "Demo", never as auto-checked).
+
 ## Development
 
 ```bash
@@ -67,6 +101,7 @@ npm run dev
 | `npm test` | Unit tests for the kinematics and analysis code (synthetic signals with known answers) |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run e2e` | Browser smoke test of the Motion Lab against the build (needs Playwright with Chromium installed) |
+| `CLASS_CODE="..." npm run e2e:classroom` | Browser test of the Classroom against the build and the published pack |
 
 The smoke test can also check frame-by-frame video analysis: set `TEST_VIDEO` to a clip and
 `TEST_VIDEO_FRAMES` to its frame count (needs `npm run assets`).
@@ -94,6 +129,9 @@ src/modes/        bike fit and running gait analysis, reference ranges, reports
 src/render/       canvas overlay, teaching overlays and charts
 src/presets/      activity presets (data only)
 src/ui/, main.ts  Motion Lab interface wiring
+src/classroom/    Classroom: pack format and encryption, weeks and progress, certificate, practice tests,
+                  3D dummy, camera checks (algo/), and one module per activity (activities/)
+scripts/          model download, classroom pack and unpack
 tests/unit/       Vitest
 tests/e2e/        Playwright smoke test
 ```
