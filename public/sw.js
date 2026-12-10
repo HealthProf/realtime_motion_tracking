@@ -19,8 +19,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const put = (res) => { if (res.ok && res.status === 200) cache.put(req, res.clone()); return res; };
-    if (req.mode === 'navigate') {
-      // Pages: network first so updates arrive, cache when offline.
+    if (req.mode === 'navigate' || url.pathname.endsWith('/classroom/pack.json')) {
+      // Pages and the class pack: network first so updates arrive, cache when offline.
       try { return put(await fetch(req)); } catch { return (await cache.match(req, { ignoreSearch: true })) || Response.error(); }
     }
     // Hashed assets, models and the WASM runtime never change within a version: cache first.
