@@ -28,6 +28,9 @@ import { PRESETS, PRESET_BY_ID, resolvePreset } from './presets/presets';
 import { drawChart, legendHtml, PALETTE, type ChartOptions, type Series } from './render/chart';
 import { drawScene, SIDE_COLOR } from './render/overlay';
 import { $, cal, esc, f, isMobile, layers, say, settings } from './state';
+import { cameraErrorMessage, detectFrame } from './pose/session';
+import { beep } from './ui/sound';
+import { registerServiceWorker } from './ui/sw';
 import type { BarObs, Lm, ModelTier, PoseFrame, TimestampSource } from './types';
 import { hasTrial, initResults, reprocess, showTrial } from './ui/results';
 
@@ -489,17 +492,6 @@ async function stopSource(): Promise<void> {
   updateChips();
 }
 
-/** Runs the pose model on the current video frame. */
-function detectFrame(landmarker: Landmarker, t: number, mirror: boolean): PoseFrame {
-  const w = video.videoWidth, h = video.videoHeight;
-  const det = landmarker.detect(video, w, h);
-  if (mirror) {
-    det.lm?.forEach((p) => { p.x = w - p.x; });
-    det.world?.forEach((p) => { p.x = -p.x; });
-  }
-  return { t, w, h, lm: det.lm, world: det.world };
-}
-
 async function startCamera(): Promise<void> {
   if (starting) return;
   starting = true;
@@ -518,19 +510,14 @@ async function startCamera(): Promise<void> {
       if (rp || !source || source.kind !== 'camera') return;
       const w = video.videoWidth, h = video.videoHeight;
       if (!w || !h) return;
-      onPose(detectFrame(landmarker, t, settings.mirror), video, settings.mirror);
+      onPose(detectFrame(landmarker, video, t, settings.mirror), video, settings.mirror);
     });
     source = { kind: 'camera', cam, loop, landmarker };
     setRunning(true);
     say(`Camera running${Number.isFinite(cam.nominalFps) ? ` (camera reports ${cam.nominalFps.toFixed(0)} fps)` : ''}. Check the setup coach, then start a trial.`);
     await refreshCameraList(cam.label);
   } catch (err) {
-    const e = err as Error;
-    const msg = e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow camera access for this site in your browser settings, then try again.'
-      : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No matching camera was found. Connect a camera or choose another one.'
-      : e.name === 'NotReadableError' ? 'The camera is in use by another application.'
-      : `Could not start: ${e.message}`;
-    say(msg);
+    say(cameraErrorMessage(err));
     closeCamera(video);
     setRunning(false);
   } finally {
@@ -613,7 +600,7 @@ async function startVideo(file: File): Promise<void> {
     resetForNewSource(video.videoWidth, video.videoHeight);
     const loop = startFrameLoop(video, (t) => {
       if (rp || vid.analysing || source?.kind !== 'video' || !video.videoWidth) return;
-      onPose(detectFrame(landmarker, t / settings.slowMotion, false), video, false);
+      onPose(detectFrame(landmarker, video, t / settings.slowMotion, false), video, false);
       updateVideoBar();
     }, 'mediaTime');
     source = { kind: 'video', name: file.name, url, loop, landmarker, width: video.videoWidth, height: video.videoHeight };
@@ -662,7 +649,7 @@ async function analyseVideo(): Promise<void> {
     if (vid.cancel || source !== src) break;
     if (shown <= last + 1e-5) continue;
     last = shown;
-    const frame = detectFrame(src.landmarker, shown / settings.slowMotion, false);
+    const frame = detectFrame(src.landmarker, video, shown / settings.slowMotion, false);
     frame.bar = observeBar(frame, video, false);
     if (Number.isNaN(t0)) t0 = frame.t;
     frames.push(storeFrame(frame, t0));
@@ -1214,19 +1201,6 @@ function heightMetres(): number {
   return m >= 0.5 && m <= 2.5 ? m : NaN;
 }
 
-function beep(freq: number, ms: number): void {
-  try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ac: AudioContext = ((beep as unknown as { ac?: AudioContext }).ac ??= new AC());
-    const osc = ac.createOscillator(), gain = ac.createGain();
-    osc.frequency.value = freq;
-    gain.gain.value = 0.15;
-    osc.connect(gain).connect(ac.destination);
-    osc.start();
-    osc.stop(ac.currentTime + ms / 1000);
-  } catch { /* sound is optional */ }
-}
-
 const HOLD_MS = 700;
 function countdownView(): { text: string; sub: string } | null {
   if (!countdown) return null;
@@ -1585,8 +1559,4 @@ function init(): void {
 
 init();
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register(`sw.js?v=${__APP_VERSION__}`).catch(() => undefined);
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) say('The app was updated. Reload the page to use the new version.'); });
-}
+registerServiceWorker(() => say('The app was updated. Reload the page to use the new version.'));

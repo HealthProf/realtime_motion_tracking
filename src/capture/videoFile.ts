@@ -1,4 +1,4 @@
-// Frame-accurate helpers for video files, shared by the Motion Lab and the course app.
+// Frame-accurate helpers for video files, used by the Motion Lab.
 import { frameRate } from '../kinematics/series';
 
 type RvfcVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number };

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "course": { "id": "example", "code": "EX101", "title": "Example course", "term": "Spring", "welcome": "A small example pack. The real course content is kept in classroom-src/ (not committed)." },
+  "weeks": [
+    {
+      "id": "w1", "number": 1, "title": "Planes and axes",
+      "sessions": [
+        {
+          "id": "s1", "date": "2026-01-28", "deck": "Planes and Axes", "summary": "Find the plane and axis of a movement.",
+          "activities": [
+            { "id": "s1-dummy", "kind": "dummyPlanes", "title": "Pin the axis on the dummy", "minutes": 10 },
+            { "id": "s1-guided", "kind": "guidedPlane", "title": "One plane at a time (camera)", "minutes": 15 },
+            { "id": "s1-forces", "kind": "forceSort", "title": "Internal or external?", "params": { "items": [
+              { "label": "Gravity", "kind": "external" }, { "label": "Muscle action", "kind": "internal" },
+              { "label": "A resistance band", "kind": "external" }, { "label": "Ligaments", "kind": "internal" } ] } }
+          ]
+        }
+      ],
+      "challenge": { "id": "w1-box", "title": "Planes outside class", "prompt": "Find one movement in each plane.", "steps": ["Take a photo of each."], "photos": [ { "label": "Sagittal plane", "caption": "Name the movement and its axis." } ] }
+    }
+  ],
+  "questions": [
+    { "id": "q1", "session": "s1", "type": "dummy", "clip": "elbow-fe", "ask": "plane", "prompt": "Which plane is this movement in?", "explain": "Elbow flexion and extension is a sagittal plane movement." },
+    { "id": "q2", "session": "s1", "type": "mcq", "prompt": "Which axis is paired with the frontal plane?", "options": ["Mediolateral", "Anteroposterior", "Longitudinal"], "answer": 1, "explain": "The anteroposterior axis runs front to back, perpendicular to the frontal plane." }
+  ]
+}

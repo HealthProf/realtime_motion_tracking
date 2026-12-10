@@ -13,7 +13,7 @@ export default defineConfig({
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
         lab: resolve(import.meta.dirname, 'lab.html'),
-        course: resolve(import.meta.dirname, 'course.html'),
+        classroom: resolve(import.meta.dirname, 'classroom.html'),
       },
     },
   },

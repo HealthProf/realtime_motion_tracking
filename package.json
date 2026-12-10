@@ -11,8 +11,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "node tests/e2e/smoke.cjs",
-    "pack": "node scripts/pack-course.mjs",
-    "e2e:course": "node tests/e2e/course.cjs"
+    "pack": "node scripts/pack-classroom.mjs",
+    "unpack": "node scripts/unpack-classroom.mjs",
+    "e2e:classroom": "node tests/e2e/classroom.cjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
