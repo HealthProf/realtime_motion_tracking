@@ -61,3 +61,11 @@ describe('practice test', () => {
     expect(grade({ ...base, type: 'dummy', clip: 'trunk-lat', ask: 'axis' }, 0)).toBe(0);
   });
 });
+
+describe('option order', () => {
+  it('shuffles multiple-choice options so the answer is not always in the same place', () => {
+    const firsts = new Set<number>();
+    for (let seed = 1; seed < 30; seed++) for (const it of buildQuiz(pack, pack.weeks[2], seed)) firsts.add(it.order![0]);
+    expect(firsts).toEqual(new Set([0, 1]));
+  });
+});

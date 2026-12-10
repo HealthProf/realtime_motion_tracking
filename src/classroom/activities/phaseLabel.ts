@@ -58,6 +58,9 @@ const mod: ActivityModule = {
     let ex: Exercise = 'curl';
     let running = false, simGo = -1;
     const ts: number[] = [], angles: number[] = [];
+    // Both sides' angles over the last few seconds, to follow the limb that is actually moving.
+    const hist = { l: [] as { t: number; a: number }[], r: [] as { t: number; a: number }[] };
+    let side: 'l' | 'r' | null = null;
     const seen: Record<Action, number> = { concentric: 0, eccentric: 0, isometric: 0 };
     const labeller = new ActionLabeller();
     let lastT = NaN, current: Action | null = null, tendencyNow: Tendency = 'none';
@@ -93,6 +96,7 @@ const mod: ActivityModule = {
     let moved = false, method: 'auto' | 'demo' | 'self' | null = null;
 
     function resetLive() {
+      hist.l.length = 0; hist.r.length = 0; side = null;
       ts.length = 0; angles.length = 0; labeller.reset(); current = null; lastT = NaN;
       (Object.keys(seen) as Action[]).forEach((k) => { seen[k] = 0; });
       showTally();
@@ -106,7 +110,16 @@ const mod: ActivityModule = {
       if (!running || !f.lm) return;
       const d = EX[ex];
       const vis = (s: 'l' | 'r') => Math.min(...d.ids(s).map((i) => f.lm![i].v));
-      const side = vis('l') >= vis('r') ? 'l' : 'r';
+      for (const s of ['l', 'r'] as const) {
+        const [a0, a1, a2] = d.ids(s);
+        hist[s].push({ t: f.t, a: vis(s) >= 0.5 ? includedAngle(f.lm[a0], f.lm[a1], f.lm[a2]) : NaN });
+        while (hist[s].length && f.t - hist[s][0].t > 3) hist[s].shift();
+      }
+      const range = (s: 'l' | 'r') => { const v = hist[s].map((x) => x.a).filter(Number.isFinite); return v.length > 5 ? Math.max(...v) - Math.min(...v) : -1; };
+      // Follow the side that moves more; switch only when the other clearly moves more (and start afresh).
+      const want: 'l' | 'r' = range('l') >= range('r') ? 'l' : 'r';
+      if (side === null) side = want;
+      else if (want !== side && range(want) > 1.5 * range(side) + 5) { side = want; ts.length = 0; angles.length = 0; labeller.reset(); }
       if (vis(side) < 0.5) { live.textContent = `I can't see ${d.inView}.`; return; }
       const [pi, ji, di] = d.ids(side);
       const p = f.lm[pi], j = f.lm[ji], q = f.lm[di];

@@ -22,9 +22,12 @@ function renderItem(item: QuizItem, i: number, dummies: DummyView[]): Rendered {
   const wrap = (...kids: (Node | string)[]) => h('fieldset', { class: 'quiz-item card' }, legend, ...kids, mark);
 
   if (q.type === 'mcq' || q.type === 'multi' || q.type === 'dummy') {
-    const labels = q.type === 'dummy' ? (q.ask === 'plane' ? PLANES.map((p) => PLANE_LABEL[p]) : AXES.map((a) => AXIS_LABEL[a])) : q.options;
+    const all = q.type === 'dummy' ? (q.ask === 'plane' ? PLANES.map((p) => PLANE_LABEL[p]) : AXES.map((a) => AXIS_LABEL[a])) : q.options;
+    // Shown order: orig[k] is the index (into the question's own options) of the k-th option shown.
+    const orig = item.order ?? all.map((_, j) => j);
+    const labels = orig.map((j) => all[j]);
     const type = q.type === 'multi' ? 'checkbox' : 'radio';
-    const inputs = labels.map((_, j) => h('input', { type, name, id: `${name}-${j}`, value: j }));
+    const inputs = labels.map((_, k) => h('input', { type, name, id: `${name}-${k}`, value: k }));
     const list = h('div', { class: 'choices-list' }, labels.map((o, j) => h('label', { for: `${name}-${j}`, class: 'choice-row' }, inputs[j], ' ', o)));
     const kids: Node[] = [];
     if (q.type === 'multi') kids.push(h('p', { class: 'muted' }, 'Choose all that apply.'));
@@ -38,8 +41,8 @@ function renderItem(item: QuizItem, i: number, dummies: DummyView[]): Rendered {
     }
     return {
       el: wrap(...kids, list), mark,
-      read: () => (q.type === 'multi' ? inputs.flatMap((x, j) => (x.checked ? [j] : [])) : (() => { const k = inputs.findIndex((x) => x.checked); return k < 0 ? null : k; })()),
-      show: (a) => inputs.forEach((x, j) => { x.checked = Array.isArray(a) ? (a as number[]).includes(j) : a === j; }),
+      read: () => (q.type === 'multi' ? inputs.flatMap((x, k) => (x.checked ? [orig[k]] : [])) : (() => { const k = inputs.findIndex((x) => x.checked); return k < 0 ? null : orig[k]; })()),
+      show: (a) => inputs.forEach((x, k) => { x.checked = Array.isArray(a) ? (a as number[]).includes(orig[k]) : a === orig[k]; }),
       lock: () => inputs.forEach((x) => { x.disabled = true; }),
     };
   }

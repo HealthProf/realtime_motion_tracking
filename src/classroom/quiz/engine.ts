@@ -13,6 +13,8 @@ export interface QuizItem {
   q: Question;
   /** For match questions: the right-hand options in the order shown. */
   options?: string[];
+  /** For mcq and multi: the order the options are shown in (indexes into q.options). */
+  order?: number[];
 }
 
 /**
@@ -29,7 +31,11 @@ export function buildQuiz(pack: ClassroomPack, week: Week, seed: number, size = 
   // At least the share from this week; more if earlier weeks run short.
   const nCur = Math.min(cur.length, Math.max(Math.ceil(QUIZ.currentShare * n), n - old.length));
   const picked = shuffle([...cur.slice(0, nCur), ...old.slice(0, n - nCur)], rand);
-  return picked.map((q) => (q.type === 'match' ? { q, options: shuffle(q.rows.map((r) => r.right), rand) } : { q }));
+  return picked.map((q) => {
+    if (q.type === 'match') return { q, options: shuffle(q.rows.map((r) => r.right), rand) };
+    if (q.type === 'mcq' || q.type === 'multi') return { q, order: shuffle(q.options.map((_, i) => i), rand) };
+    return { q };
+  });
 }
 
 /** What the student entered: an index, a list of indexes, a list of chosen texts, or a number. */
